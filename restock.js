@@ -72,7 +72,7 @@
 
         box.classList.add('done');
         box.innerHTML =
-          '<span class="check">✓</span><strong role="status">We’ll be in touch</strong>';
+         '<span class="check">✓</span><strong role="status" style="color:#fff!important">We’ll be in touch</strong>';
       } catch {
         button.disabled = false;
         button.textContent = 'Send';
