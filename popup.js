@@ -1,5 +1,8 @@
 (() => {
-  const VIDEO = '';                 // Optional: direct .mp4 URL. Empty = reuse the page's banner video
+  // Direct .mp4 URLs. Empty = reuse the page's banner video
+  const VIDEO_DESKTOP = 'https://TU-USUARIO.github.io/Rooterz_CODE/popup-desktop.mp4'; // Horizontal 1920x1080 desktop
+  const VIDEO_MOBILE = 'https://TU-USUARIO.github.io/Rooterz_CODE/popup-mobile.mp4'; // Vertical 720x1080 mobile
+  
   const CODE = 'FIRST10OFF';
   const KEY = 'rooterz.popup.v1';
   const preview = new URLSearchParams(location.search).has('popup'); // test with ?popup
@@ -60,7 +63,8 @@
     const logo = document.querySelector('.header__logo-image');
     if (logo) $('img').src = logo.currentSrc || logo.src; else $('img').remove();
     const banner = document.querySelector('video.section-background__video');
-    const src = VIDEO || (banner && (banner.currentSrc || banner.querySelector('source')?.src));
+    const chosen = matchMedia('(max-width: 767px)').matches ? VIDEO_MOBILE : VIDEO_DESKTOP;
+    const src = chosen || (banner && (banner.currentSrc || banner.querySelector('source')?.src));
     if (src) $('video').src = src; else $('video').remove();
 
     const close = () => { remember(); pop.close(); pop.remove(); };
