@@ -1,7 +1,7 @@
 (() => {
   // Direct .mp4 URLs. Empty = reuse the page's banner video
-  const VIDEO_DESKTOP = 'https://TU-USUARIO.github.io/Rooterz_CODE/popup-desktop.mp4';
-  const VIDEO_MOBILE = 'https://TU-USUARIO.github.io/Rooterz_CODE/popup-mobile.mp4';
+  const VIDEO_DESKTOP = '';   // horizontal, 1920x1080
+  const VIDEO_MOBILE = '';    // vertical, 720x1280
   const CODE = 'FIRST10OFF';
   const KEY = 'rooterz.popup.v1';
   const preview = new URLSearchParams(location.search).has('popup'); // test with ?popup
