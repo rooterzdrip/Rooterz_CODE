@@ -13,18 +13,46 @@
     let box = info.querySelector('.rz-restock');
 
     if (!anchor && !preview()) { box?.remove(); return; }
-    const mode = notify ? 'notify' : 'contact';
+    const size = info.querySelector('.product-option--SIZE input:checked + label')?.textContent.trim() || '';
+    const mode = (notify ? 'notify' : 'contact') + size;
     if (box?.dataset.mode === mode) return;
     box?.remove();
 
-    box = document.createElement('div');
+    if (!document.getElementById('rz-restock-css')) {
+      const style = document.createElement('style');
+      style.id = 'rz-restock-css';
+      style.textContent = `
+        .rz-restock{margin:12px 0;border:2px solid #FFD400;border-radius:10px;overflow:hidden;font:15px/1.5 system-ui,sans-serif}
+        .rz-restock summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:8px 14px;cursor:pointer;font-weight:700;list-style:none}
+        .rz-restock summary::-webkit-details-marker{display:none}
+        .rz-restock summary::after{content:"+";font-size:26px;transition:transform .25s}
+        .rz-restock[open] summary::after{transform:rotate(45deg)}
+        .rz-restock div{padding:0 14px 16px}
+        .rz-restock .rz-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:0;border-radius:6px;background:#FFD400;color:#111;font-weight:700;cursor:pointer;text-decoration:none;transition:transform .2s}
+        .rz-restock .rz-go:hover{transform:translateY(-2px)}
+        @media (prefers-reduced-motion:no-preference){.rz-restock[open] div{animation:rz-drop .3s ease}@keyframes rz-drop{from{opacity:0;transform:translateY(-10px)}}}`;
+      document.head.append(style);
+    }
+
+    box = document.createElement('details');
     box.className = 'rz-restock';
     box.dataset.mode = mode;
-    box.setAttribute('role', 'status');
-    box.style.cssText = 'margin:12px 0;padding:14px;border:1px solid currentColor;border-radius:6px;font:15px/1.5 system-ui,sans-serif';
-    box.innerHTML = '<strong>Rooterz is working to get your size…</strong><br>' + (notify
-      ? 'Tap “Notify me” and leave your email. We’ll let you know when it’s back.'
-      : 'Want to know when it’s back? <a href="/contact" style="text-decoration:underline">Send us your email, product and size.</a>');
+    box.open = true;
+    box.innerHTML = '<summary>Rooterz is working to get your size…</summary><div><p></p></div>';
+    const text = box.querySelector('p');
+    text.textContent = (size ? 'Size ' + size + ' is sold out. ' : 'This item is sold out. ') + 'Where can we tell you when it’s back?';
+    const go = document.createElement(notify ? 'button' : 'a');
+    go.className = 'rz-go';
+    if (notify) {
+      go.type = 'button';
+      go.textContent = 'Enter my email';
+      go.addEventListener('click', event => { event.preventDefault(); notify.click(); });
+    } else {
+      go.href = '/contact';
+      go.textContent = 'Send us your email';
+    }
+    box.querySelector('div').append(go);
+
     if (anchor) anchor.before(box); else info.append(box);
   }
 
