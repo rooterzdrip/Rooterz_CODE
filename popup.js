@@ -27,7 +27,16 @@
   #rz-pop .x{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:2;width:44px;height:44px;border:0;background:#0009;color:#fff;font-size:28px;cursor:pointer;border-radius:50%}
   #rz-pop .code{font-size:clamp(28px,7vw,56px);font-weight:900}
   #rz-pop [hidden]{display:none}
-  #rz-pop small{opacity:.8}`;
+  #rz-pop small{opacity:.8}
+  #rz-pop h2{letter-spacing:.04em;text-shadow:0 2px 18px #0008}
+  #rz-pop .btn{text-transform:uppercase;letter-spacing:.08em;transition:transform .2s,background .2s,color .2s}
+  #rz-pop .btn:hover{transform:translateY(-2px)}
+  #rz-pop .alt:hover{background:#fff;color:#111}
+  #rz-pop input:focus{outline:3px solid #FFD400;outline-offset:2px}
+  #rz-pop .code{padding:14px 22px;border:2px dashed #FFD400;border-radius:8px}
+  @media (prefers-reduced-motion:no-preference){
+  #rz-pop .box{animation:rz-in .6s ease both}
+  @keyframes rz-in{from{opacity:0;transform:translateY(24px)}}}`;
 
   function open() {
     const style = document.createElement('style');
