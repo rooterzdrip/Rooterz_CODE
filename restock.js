@@ -1,5 +1,5 @@
 (() => {
-  const ENDPOINT = 'PASTE_YOUR_WEB_APP_URL_HERE'; // Google Apps Script URL (ends in /exec)
+  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzVBDzl6UmgiunDK2aadi33BjTD9EDFPJzEqpQq3t0DiWuB9dNjU0hyhcRVR5-E67HF/exec'; // Google Apps Script URL (ends in /exec)
   if (window.rzRestock) return;
   window.rzRestock = true;
   const preview = () => new URLSearchParams(location.search).has('restock'); // test with ?restock
