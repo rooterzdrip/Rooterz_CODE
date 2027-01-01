@@ -46,7 +46,7 @@
           <input type="email" required autocomplete="email" placeholder="Your email" aria-label="Email">
           <button class="btn">GET MY CODE</button>
           <small>By joining, you agree to receive Rooterz emails.</small>
-          <a class="btn alt" href="/supporters">Become a Rooterz Member</a>
+          <a class="btn alt" href="/supporters/pricing">Become a Rooterz Member</a>
         </form>
         <div class="step2" hidden style="display:contents">
           <h2 class="code">USE CODE: ${CODE}</h2>
