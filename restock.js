@@ -1,85 +1,76 @@
 (() => {
-  const ENDPOINT = 'https://docs.google.com/spreadsheets/d/10w1N_LOlsA1dk1zR1CuAprH2wY6TQuDehkhPi6ioqO8/edit?usp=sharing'; // Google Apps Script URL (ends in /exec)
+  const ENDPOINT = 'PASTE_YOUR_WEB_APP_URL_HERE'; // Google Apps Script URL (ends in /exec)
   if (window.rzRestock) return;
   window.rzRestock = true;
   const preview = () => new URLSearchParams(location.search).has('restock'); // test with ?restock
-  const shown = new Set();
-  let item = {};
-
   const style = document.createElement('style');
   style.textContent = `
-    .rz-rs-open{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin:12px 0;border:2px solid #FFD400;border-radius:8px;background:#111;color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer}
-    #rz-rs{box-sizing:border-box;width:min(440px,calc(100% - 24px));max-height:90dvh;padding:32px 22px;border:2px solid #FFD400;border-radius:14px;background:#0d0d0f;color:#fff;text-align:center;font:16px/1.5 system-ui,sans-serif}
-    #rz-rs::backdrop{background:#000b}
-    #rz-rs h2{margin:0 0 10px;color:#fff;font-size:24px;font-weight:900;line-height:1.2}
-    #rz-rs input,#rz-rs .go{box-sizing:border-box;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:6px;font:700 16px system-ui,sans-serif}
-    #rz-rs input{padding:0 14px;background:#fff;color:#111}
-    #rz-rs .go{background:#FFD400;color:#111;cursor:pointer}
-    #rz-rs .x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;color:#fff;font-size:28px;cursor:pointer}
-    @media (prefers-reduced-motion:no-preference){#rz-rs[open]{animation:rz-rs-in .35s ease}@keyframes rz-rs-in{from{opacity:0;transform:translateY(40px)}}}`;
+    .rz-rs{margin:12px 0;padding:16px;border:2px solid #FFD400;border-radius:10px;text-align:center;font:15px/1.5 system-ui,sans-serif;transition:background .35s,border-color .35s}
+    .rz-rs p{margin:6px 0 12px}
+    .rz-rs button,.rz-rs input{box-sizing:border-box;width:100%;min-height:48px;border-radius:6px;font:700 16px system-ui,sans-serif}
+    .rz-rs button{border:0;background:#FFD400;color:#111;cursor:pointer}
+    .rz-rs input{margin-bottom:10px;padding:0 14px;border:1px solid #888;background:#fff;color:#111}
+    .rz-rs [hidden]{display:none}
+    .rz-rs.done{background:#178a45;border-color:#178a45;color:#fff}
+    .rz-rs .check{display:block;font-size:44px;line-height:1.2}
+    @media (prefers-reduced-motion:no-preference){
+      .rz-rs form{animation:rz-down .4s ease}.rz-rs .check{animation:rz-pop-in .45s ease}
+      @keyframes rz-down{from{opacity:0;transform:translateY(-14px)}}
+      @keyframes rz-pop-in{from{opacity:0;transform:scale(.2)}70%{transform:scale(1.3)}}}`;
 
-  function openMenu() {
-    if (document.getElementById('rz-rs') || document.getElementById('rz-pop')) return false;
-    if (!style.isConnected) document.head.append(style);
-    const box = document.createElement('dialog');
-    box.id = 'rz-rs';
-    box.innerHTML = `<button type="button" class="x" aria-label="Close">×</button>
-      <h2>Rooterz is working to get your size…</h2>
-      <p class="what"></p><p class="msg" role="status">Leave your email and we’ll tell you when it’s available.</p>
-      <form><input type="email" name="email" required autocomplete="email" placeholder="Your email" aria-label="Email">
-      <button class="go">NOTIFY ME</button></form>`;
+  function build(data) {
+    const box = document.createElement('div');
+    box.className = 'rz-rs';
+    box.dataset.key = data.url + data.size;
+    box.innerHTML = `<strong>Rooterz is working to get your size…</strong>
+      <p class="msg" role="status"></p>
+      <button type="button" class="start">Send us your email</button>
+      <form hidden><input type="email" required autocomplete="email" placeholder="Your email" aria-label="Email">
+      <button type="submit">Send</button></form>`;
     const $ = s => box.querySelector(s);
-    const data = { ...item };
-    $('.what').textContent = data.product + (data.size ? ' · Size ' + data.size : '');
-    const close = () => { box.close(); box.remove(); };
-    $('.x').onclick = close;
-    box.addEventListener('close', () => box.remove());
+    $('.msg').textContent = (data.size ? 'Size ' + data.size + ' is sold out. ' : 'This item is sold out. ') + 'Where can we tell you when it’s back?';
+    $('.start').onclick = () => { $('.start').hidden = true; $('form').hidden = false; $('input').focus(); };
     $('form').addEventListener('submit', async event => {
       event.preventDefault();
-      const button = $('.go');
+      event.stopPropagation();
+      const button = $('form button');
       button.disabled = true;
-      button.textContent = 'SENDING…';
+      button.textContent = 'Sending…';
       try {
         const body = new URLSearchParams({ email: $('input').value.trim(), ...data });
         const reply = await (await fetch(ENDPOINT, { method: 'POST', body })).text();
         if (reply !== 'OK') throw new Error();
-        $('form').remove();
-        $('.msg').textContent = 'You’re on the list ✓';
+        box.classList.add('done');
+        box.innerHTML = '<span class="check">✓</span><strong role="status">We’ll be in touch</strong>';
       } catch {
         button.disabled = false;
-        button.textContent = 'TRY AGAIN';
+        button.textContent = 'Send';
         $('.msg').textContent = 'We couldn’t save your email. Please try again.';
       }
     });
-    document.body.append(box);
-    box.showModal();
-    return true;
+    return box;
   }
 
   function update() {
     const info = document.querySelector('.product-info');
     if (!info) return;
     const soldOut = [...info.querySelectorAll('button, a')].find(el =>
-      !el.classList.contains('rz-rs-open') && el.getClientRects().length && /sold ?out|out of stock|notify me/i.test(el.textContent));
-    let opener = info.querySelector('.rz-rs-open');
-    if (!soldOut && !preview()) { opener?.remove(); return; }
+      !el.closest('.rz-rs') && el.getClientRects().length && /sold ?out|out of stock|notify me/i.test(el.textContent));
+    let box = info.querySelector('.rz-rs');
+    if (!soldOut && !preview()) { box?.remove(); return; }
 
-    item = {
+    const data = {
       product: document.querySelector('#main-content h1')?.textContent.trim() || document.title,
       size: info.querySelector('.product-option--SIZE input:checked + label')?.textContent.trim() || '',
       url: location.origin + location.pathname
     };
-    if (!opener) {
-      if (!style.isConnected) document.head.append(style);
-      opener = document.createElement('button');
-      opener.type = 'button';
-      opener.className = 'rz-rs-open';
-      opener.textContent = 'Notify me when it’s back';
-      opener.onclick = openMenu;
-      if (soldOut) soldOut.before(opener); else info.append(opener);
-    }
-    const key = item.url + item.size;
-    if (!shown.has(key) && openMenu()) shown.add(key); // opens once per product and size
+    if (box?.dataset.key === data.url + data.size) return;
+    box?.remove();
+    if (!style.isConnected) document.head.append(style);
+    box = build(data);
+    // Keep it outside the product form: a form cannot sit inside another form
+    const target = soldOut ? soldOut.closest('form') || soldOut : null;
+    if (target) target.before(box); else info.append(box);
   }
 
   let queued = false;
