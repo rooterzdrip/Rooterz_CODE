@@ -106,7 +106,7 @@
 
     function render(step) {
       box.classList.remove('done');
-      box.innerHTML = `<div class="top"><strong>Find my size</strong><span>Live estimate<span class="live"></span></span></div>
+      box.innerHTML = `<div class="top"><strong>Find my size</strong></div>
         <svg viewBox="0 0 80 154" height="150" aria-hidden="true"><line x1="4" y1="151" x2="76" y2="151" stroke="currentColor"/>
           <g class="figure" fill="currentColor"><circle cx="40" cy="14" r="11"/><path class="torso"/></g></svg>
         <div class="bar">${[1, 2, 3, 4].map(n => `<i class="${n <= step ? 'on' : ''}"></i>`).join('')}</div><div class="step"></div><button type="button" class="wide cancel">✕ Cancel</button>`;
@@ -116,7 +116,6 @@
         box.querySelector('.torso').setAttribute('d', state.g === 'f'
           ? 'M32 28h16q8 0 9 8l8 42q-4 4-7 0l-10-31-2 14 9 24H45l-1 62q-4 4-8 0l-1-62H25l9-24-2-14-10 31q-3 4-7 0l8-42q1-8 9-8z'
           : 'M28 28h24q9 0 11 9l6 42q-4 4-8 0l-8-32-2 34-2 66q-5 4-9 0l-2-56-2 56q-4 4-9 0l-2-66-2-34-8 32q-4 4-8 0l6-42q2-9 11-9z');
-        box.querySelector('.live').textContent = pick(state, rows).size;
         const wide = Math.min(1.5, Math.max(0.75, Math.sqrt(state.kg / (state.cm / 100) ** 2 / 22)));
         box.querySelector('.figure').setAttribute('transform', `translate(40 150) scale(${wide * state.cm / 205} ${state.cm / 205}) translate(-40 -150)`);
       };
