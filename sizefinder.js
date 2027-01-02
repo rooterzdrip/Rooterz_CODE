@@ -107,7 +107,7 @@
       box.innerHTML = `<div class="top"><strong>Find my size</strong><span>Live estimate<span class="live"></span></span></div>
         <svg viewBox="0 0 80 154" height="150" aria-hidden="true"><line x1="4" y1="151" x2="76" y2="151" stroke="currentColor"/>
           <g class="figure" fill="currentColor"><circle cx="40" cy="14" r="11"/><path class="torso"/></g></svg>
-        <div class="bar"><i class="on"></i><i class="${step > 1 ? 'on' : ''}"></i></div><div class="step"></div><button type="button" class="wide cancel">✕ Cancel</button>`;
+        <div class="bar">${[1, 2, 3, 4].map(n => `<i class="${n <= step ? 'on' : ''}"></i>`).join('')}</div><div class="step"></div><button type="button" class="wide cancel">✕ Cancel</button>`;
       const body = box.querySelector('.step');
       const $ = q => body.querySelector(q);
       const live = () => {
@@ -118,29 +118,31 @@
         const wide = Math.min(1.5, Math.max(0.75, Math.sqrt(state.kg / (state.cm / 100) ** 2 / 22)));
         box.querySelector('.figure').setAttribute('transform', `translate(40 150) scale(${wide * state.cm / 205} ${state.cm / 205}) translate(-40 -150)`);
       };
+      const units = `<div class="row"><button type="button" class="us" aria-pressed="${!state.metric}">in · lb</button><button type="button" class="eu" aria-pressed="${state.metric}">cm · kg</button></div>`;
+      const next = '<button type="button" class="go wide">' + (step === 4 ? 'Find my size' : 'Continue') + '</button>' +
+        (step > 1 ? '<button type="button" class="wide back">← Back</button>' : '');
       if (step === 1) {
-        body.innerHTML = `<div class="gender"><span>Male</span><button type="button" class="switch" role="switch" aria-checked="${state.g === 'f'}" aria-label="Female"><i></i></button><span>Female</span></div>
-          <div class="row"><button type="button" class="us" aria-pressed="${!state.metric}">in · lb</button><button type="button" class="eu" aria-pressed="${state.metric}">cm · kg</button></div>
-          <label>Height <span class="h"></span><input type="range" class="rh" min="140" max="205" value="${state.cm}"></label>
-          <label>Weight <span class="k"></span><input type="range" class="rk" min="40" max="140" value="${state.kg}"></label>
-          <button type="button" class="go wide">Continue</button>`;
-        const show = () => { $('.h').textContent = height(); $('.k').textContent = weight(); live(); };
-        $('.rh').oninput = e => { state.cm = +e.target.value; show(); };
-        $('.rk').oninput = e => { state.kg = +e.target.value; show(); };
-        $('.switch').onclick = () => { state.g = state.g === 'f' ? 'm' : 'f'; $('.switch').setAttribute('aria-checked', state.g === 'f'); show(); };
-        $('.us').onclick = () => { state.metric = false; render(1); };
-        $('.eu').onclick = () => { state.metric = true; render(1); };
-        $('.go').onclick = () => render(2);
+        body.innerHTML = `<p><strong>What’s your gender?</strong></p>
+          <div class="gender"><span>Male</span><button type="button" class="switch" role="switch" aria-checked="${state.g === 'f'}" aria-label="Female"><i></i></button><span>Female</span></div>` + next;
+        $('.switch').onclick = () => { state.g = state.g === 'f' ? 'm' : 'f'; $('.switch').setAttribute('aria-checked', state.g === 'f'); live(); };
+      } else if (step === 2 || step === 3) {
+        const tall = step === 2;
+        body.innerHTML = `<p><strong>${tall ? 'How tall are you?' : 'How much do you weigh?'}</strong></p>` + units +
+          `<label><span class="value"></span><input type="range" min="${tall ? 140 : 40}" max="${tall ? 205 : 140}" value="${tall ? state.cm : state.kg}" aria-label="${tall ? 'Height' : 'Weight'}"></label>` + next;
+        const show = () => { $('.value').textContent = tall ? height() : weight(); live(); };
+        $('input').oninput = e => { state[tall ? 'cm' : 'kg'] = +e.target.value; show(); };
+        $('.us').onclick = () => { state.metric = false; render(step); };
+        $('.eu').onclick = () => { state.metric = true; render(step); };
         show();
       } else {
-        body.innerHTML = '<p>How do you like it to fit?</p><div class="row">' +
+        body.innerHTML = '<p><strong>How do you like your clothes to fit?</strong></p><div class="row">' +
           [['Fitted', -1], ['Regular', 0], ['Oversized', 1]].map(([n, v]) => `<button type="button" data-v="${v}" aria-pressed="${state.fit === v}">${n}</button>`).join('') +
-          '</div><button type="button" class="go wide">Show my size</button><button type="button" class="wide back">Back</button>';
-        body.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { state.fit = +b.dataset.v; render(2); });
-        $('.back').onclick = () => render(1);
-        $('.go').onclick = result;
-        live();
+          '</div>' + next;
+        body.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { state.fit = +b.dataset.v; render(4); });
       }
+      $('.go').onclick = () => (step === 4 ? result() : render(step + 1));
+      if (step > 1) $('.back').onclick = () => render(step - 1);
+      live();
     }
 
     function result() {
