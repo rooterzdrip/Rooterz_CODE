@@ -35,14 +35,15 @@
     return row ? { ...row, fits: true } : { ...sorted[sorted.length - 1], fits: false };
   }
   const preselected = new Set();
+  const isOut = size => { const l = labels().find(x => x.textContent.trim() === size); return !!(l?.control || l?.previousElementSibling)?.disabled; };
   function note(option, size) {
     let p = option.parentElement.querySelector('.rz-sf-note');
     if (!p) { p = document.createElement('div'); p.className = 'rz-sf-note'; p.setAttribute('role', 'status'); option.after(p); }
-    p.textContent = '✓ Size ' + size + ' recommended by Rooterz · Find my size';
+    p.textContent = '✓ Size ' + size + ' recommended by Rooterz · Find my size' + (isOut(size) ? ' (currently sold out)' : '');
   }
 
   const css = `
-    .rz-sf-open{width:100%;min-height:48px;margin:10px 0;border:2px solid currentColor;border-radius:8px;background:transparent;color:inherit;font:700 15px system-ui,sans-serif;cursor:pointer}
+    .rz-sf-open{min-height:44px;margin-left:auto;padding:0 18px;border-radius:99px!important;border:2px solid currentColor;border-radius:8px;background:transparent;color:inherit;font:700 15px system-ui,sans-serif;cursor:pointer}
     .rz-sf-note{margin:10px 0;padding:14px;border-radius:10px;background:#178a45;color:#fff;text-align:center;font:700 15px system-ui,sans-serif}
     .rz-sf-open,.rz-sf button{transition:transform .2s,background .2s,color .2s,border-color .2s}
     .rz-sf-open:hover,.rz-sf-open:focus-visible,.rz-sf button:hover,.rz-sf button:focus-visible,.rz-sf.done button:hover{transform:scale(1.05);background:#FFD400!important;color:#111!important;border-color:#FFD400!important}
@@ -90,7 +91,8 @@
     .rz-sf.done button.cancel{background:transparent;color:#fff}`;
 
   function toggle(button) {
-    const open = button.parentElement.querySelector('.rz-sf');
+    const option = button.closest('.product-option--SIZE');
+    const open = option.parentElement.querySelector('.rz-sf');
     if (open) { open.remove(); button.setAttribute('aria-expanded', 'false'); return; }
     const rows = chart();
     if (!rows.length) return;
@@ -156,10 +158,10 @@
       box.querySelector('.back').onclick = () => render(1);
       box.querySelector('.go').onclick = () => {
         labels().find(x => x.textContent.trim() === row.size)?.click();
-        box.querySelector('.go').textContent = 'Size ' + row.size + ' selected ✓';
+        box.querySelector('.go').textContent = 'Size ' + row.size + (isOut(row.size) ? ' saved · sold out' : ' selected ✓');
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
         preselected.add(location.pathname);
-        note(button.parentElement.querySelector('.product-option--SIZE'), row.size);
+        note(option, row.size);
       };
     }
 
@@ -170,7 +172,7 @@
       button.focus();
     });
     render(1);
-    button.after(box);
+    option.after(box);
     button.setAttribute('aria-expanded', 'true');
   }
 
@@ -190,7 +192,10 @@
     button.textContent = '📏 Find my size';
     button.setAttribute('aria-expanded', 'false');
     button.onclick = () => toggle(button);
-    option.after(button);
+    let row = first.parentElement;
+    while (row !== option && !labels().every(l => row.contains(l))) row = row.parentElement;
+    row.style.cssText += ';display:flex;flex-wrap:wrap;align-items:center;gap:8px';
+    row.append(button);
 
     // Pre-select the recommended size on other products
     const profile = saved();
@@ -198,7 +203,8 @@
     const size = pick(profile, chart()).size;
     const label = labels().find(x => x.textContent.trim() === size);
     const input = label?.control || label?.previousElementSibling;
-    if (!label || input?.disabled) return;
+    if (!label) return;
+    if (input?.disabled) { note(option, size); return; }
     if (!preselected.has(location.pathname)) { preselected.add(location.pathname); label.click(); note(option, size); }
     else if (input?.checked) note(option, size);
   }
