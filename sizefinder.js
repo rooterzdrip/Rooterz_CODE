@@ -34,19 +34,23 @@
     const row = sorted.find(r => r.w >= width - 0.25 && r.l >= length - 1.5);
     return row ? { ...row, fits: true } : { ...sorted[sorted.length - 1], fits: false };
   }
-  const NOTE = 'Size selected based on RZ SIZE FINDER';
-  function note(option) {
-    if (option.parentElement.querySelector('.rz-sf-note')) return;
-    const p = document.createElement('p');
-    p.className = 'rz-sf-note';
-    p.setAttribute('role', 'status');
-    p.textContent = '✓ ' + NOTE;
-    option.after(p);
+  const preselected = new Set();
+  function note(option, size) {
+    let p = option.parentElement.querySelector('.rz-sf-note');
+    if (!p) { p = document.createElement('div'); p.className = 'rz-sf-note'; p.setAttribute('role', 'status'); option.after(p); }
+    p.textContent = '✓ Size ' + size + ' recommended by Rooterz · Find my size';
   }
 
   const css = `
     .rz-sf-open{width:100%;min-height:48px;margin:10px 0;border:2px solid currentColor;border-radius:8px;background:transparent;color:inherit;font:700 15px system-ui,sans-serif;cursor:pointer}
-    .rz-sf-note{margin:6px 0;color:#178a45;font:700 14px system-ui,sans-serif}
+    .rz-sf-note{margin:10px 0;padding:14px;border-radius:10px;background:#178a45;color:#fff;text-align:center;font:700 15px system-ui,sans-serif}
+    .rz-sf-open,.rz-sf button{transition:transform .2s,background .2s,color .2s,border-color .2s}
+    .rz-sf-open:hover,.rz-sf-open:focus-visible,.rz-sf button:hover,.rz-sf button:focus-visible,.rz-sf.done button:hover{transform:scale(1.05);background:#FFD400!important;color:#111!important;border-color:#FFD400!important}
+    .rz-sf .gender{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0;font-weight:700}
+    .rz-sf .switch{width:64px;min-height:34px;height:34px;padding:3px;border:0;border-radius:99px;background:#111}
+    .rz-sf .switch i{display:block;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .25s}
+    .rz-sf .switch[aria-checked="true"] i{transform:translateX(30px)}
+    @media (prefers-reduced-motion:reduce){.rz-sf-open,.rz-sf button,.rz-sf .switch i{transition:none}}
     .rz-sf{box-sizing:border-box;width:100%;margin-bottom:12px;padding:18px;border:2px solid #111;border-radius:14px;background:#fff;color:#111;font:15px/1.5 system-ui,sans-serif;text-align:center;transition:background .4s,border-color .4s,color .4s}
     .rz-sf .top{display:flex;justify-content:space-between;align-items:center;text-align:left}
     .rz-sf .live{display:block;font-size:44px;font-weight:900;line-height:1}
@@ -83,17 +87,20 @@
       box.classList.remove('done');
       box.innerHTML = `<div class="top"><strong>Find my size</strong><span>Live estimate<span class="live"></span></span></div>
         <svg viewBox="0 0 80 154" height="150" aria-hidden="true"><line x1="4" y1="151" x2="76" y2="151" stroke="currentColor"/>
-          <g class="figure" fill="currentColor"><circle cx="40" cy="14" r="11"/><path d="M30 28h20q8 0 10 8l6 42q-4 4-8 0l-7-32-1 34 3 68q-5 4-10 0l-3-56-3 56q-5 4-10 0l3-68-1-34-7 32q-4 4-8 0l6-42q2-8 10-8z"/></g></svg>
+          <g class="figure" fill="currentColor"><circle cx="40" cy="14" r="11"/><path class="torso"/></g></svg>
         <div class="bar"><i class="on"></i><i class="${step > 1 ? 'on' : ''}"></i></div><div class="step"></div>`;
       const body = box.querySelector('.step');
       const $ = q => body.querySelector(q);
       const live = () => {
+        box.querySelector('.torso').setAttribute('d', state.g === 'f'
+          ? 'M32 28h16q8 0 9 8l8 42q-4 4-7 0l-10-31-2 14 9 24H45l-1 62q-4 4-8 0l-1-62H25l9-24-2-14-10 31q-3 4-7 0l8-42q1-8 9-8z'
+          : 'M28 28h24q9 0 11 9l6 42q-4 4-8 0l-8-32-2 34-2 66q-5 4-9 0l-2-56-2 56q-4 4-9 0l-2-66-2-34-8 32q-4 4-8 0l6-42q2-9 11-9z');
         box.querySelector('.live').textContent = pick(state, rows).size;
         const wide = Math.min(1.5, Math.max(0.75, Math.sqrt(state.kg / (state.cm / 100) ** 2 / 22)));
         box.querySelector('.figure').setAttribute('transform', `translate(40 150) scale(${wide * state.cm / 205} ${state.cm / 205}) translate(-40 -150)`);
       };
       if (step === 1) {
-        body.innerHTML = `<div class="row" role="group" aria-label="Gender"><button type="button" data-g="m" aria-pressed="${state.g === 'm'}">Male</button><button type="button" data-g="f" aria-pressed="${state.g === 'f'}">Female</button></div>
+        body.innerHTML = `<div class="gender"><span>Male</span><button type="button" class="switch" role="switch" aria-checked="${state.g === 'f'}" aria-label="Female"><i></i></button><span>Female</span></div>
           <div class="row"><button type="button" class="us" aria-pressed="${!state.metric}">in · lb</button><button type="button" class="eu" aria-pressed="${state.metric}">cm · kg</button></div>
           <label>Height <span class="h"></span><input type="range" class="rh" min="140" max="205" value="${state.cm}"></label>
           <label>Weight <span class="k"></span><input type="range" class="rk" min="40" max="140" value="${state.kg}"></label>
@@ -101,7 +108,7 @@
         const show = () => { $('.h').textContent = height(); $('.k').textContent = weight(); live(); };
         $('.rh').oninput = e => { state.cm = +e.target.value; show(); };
         $('.rk').oninput = e => { state.kg = +e.target.value; show(); };
-        body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { state.g = b.dataset.g; render(1); });
+        $('.switch').onclick = () => { state.g = state.g === 'f' ? 'm' : 'f'; $('.switch').setAttribute('aria-checked', state.g === 'f'); show(); };
         $('.us').onclick = () => { state.metric = false; render(1); };
         $('.eu').onclick = () => { state.metric = true; render(1); };
         $('.go').onclick = () => render(2);
@@ -130,7 +137,8 @@
         labels().find(x => x.textContent.trim() === row.size)?.click();
         box.querySelector('.go').textContent = 'Size ' + row.size + ' selected ✓';
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
-        note(button.parentElement.querySelector('.product-option--SIZE'));
+        preselected.add(location.pathname);
+        note(button.parentElement.querySelector('.product-option--SIZE'), row.size);
       };
     }
 
@@ -162,10 +170,10 @@
     if (!profile) return;
     const size = pick(profile, chart()).size;
     const label = labels().find(x => x.textContent.trim() === size);
-    const input = label && (label.control || label.previousElementSibling);
-    if (!label || input?.disabled || option.querySelector('input:checked')) return;
-    label.click();
-    note(option);
+    const input = label?.control || label?.previousElementSibling;
+    if (!label || input?.disabled) return;
+    if (!preselected.has(location.pathname)) { preselected.add(location.pathname); label.click(); note(option, size); }
+    else if (input?.checked) note(option, size);
   }
 
   let queued = false;
