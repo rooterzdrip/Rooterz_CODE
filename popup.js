@@ -100,10 +100,17 @@
       step2.hidden = false;
       step2.style.display = 'contents';
     });
-
-    $('.copy').onclick = async event => {
-      try { await navigator.clipboard.writeText(CODE); event.target.textContent = 'COPIED ✓'; }
-      catch { event.target.textContent = 'Press and hold the code to copy'; }
+          $('.copy').onclick = async event => {
+      const button = event.currentTarget;
+      try {
+        await navigator.clipboard.writeText(CODE);
+        button.textContent = 'COPIED ✓';
+        setTimeout(close, 600);
+      } catch {
+        button.textContent = 'Press and hold the code to copy';
+      }
+    };
+  
     };
 
     document.head.append(style);
