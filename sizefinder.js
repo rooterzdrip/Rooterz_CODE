@@ -70,6 +70,25 @@
     @media (prefers-reduced-motion:no-preference){.rz-sf{animation:rz-sf-open .35s ease}.rz-sf .step{animation:rz-sf-step .3s ease}
       @keyframes rz-sf-open{from{opacity:0;transform:translateY(-12px)}}@keyframes rz-sf-step{from{opacity:0;transform:translateX(24px)}}}`;
 
+  const theme = `
+    .rz-sf{border:3px solid #FFD400;background:linear-gradient(180deg,#fff8d1,#fff 45%);box-shadow:0 12px 30px #0002}
+    .rz-sf .live{color:#111;background:#FFD400;border-radius:10px;padding:4px 14px;text-align:center}
+    .rz-sf .figure{color:#2446d8}
+    .rz-sf .bar i.on{background:#FFD400}
+    .rz-sf button{border:2px solid #2446d8;color:#2446d8;border-radius:99px}
+    .rz-sf button[aria-pressed="true"]{background:#2446d8;color:#fff}
+    .rz-sf .go{background:#FFD400;border-color:#FFD400;color:#111}
+    .rz-sf .switch{background:#2446d8;border:0}
+    .rz-sf .switch[aria-checked="true"]{background:#d6337c}
+    .rz-sf input[type=range]{accent-color:#2446d8}
+    .rz-sf button:hover,.rz-sf button:focus-visible{background:#111!important;color:#FFD400!important;border-color:#111!important}
+    .rz-sf button.cancel{border-color:#999;color:#555;background:#fff}
+    .rz-sf button.cancel:hover,.rz-sf button.cancel:focus-visible{transform:scale(1.05);background:#d92d20!important;border-color:#d92d20!important;color:#fff!important}
+    .rz-sf.done{background:#178a45;border-color:#178a45}
+    .rz-sf.done button{color:#fff;border-color:#fff}
+    .rz-sf.done .go{background:#fff;color:#11612f}
+    .rz-sf.done button.cancel{background:transparent;color:#fff}`;
+
   function toggle(button) {
     const open = button.parentElement.querySelector('.rz-sf');
     if (open) { open.remove(); button.setAttribute('aria-expanded', 'false'); return; }
@@ -88,7 +107,7 @@
       box.innerHTML = `<div class="top"><strong>Find my size</strong><span>Live estimate<span class="live"></span></span></div>
         <svg viewBox="0 0 80 154" height="150" aria-hidden="true"><line x1="4" y1="151" x2="76" y2="151" stroke="currentColor"/>
           <g class="figure" fill="currentColor"><circle cx="40" cy="14" r="11"/><path class="torso"/></g></svg>
-        <div class="bar"><i class="on"></i><i class="${step > 1 ? 'on' : ''}"></i></div><div class="step"></div>`;
+        <div class="bar"><i class="on"></i><i class="${step > 1 ? 'on' : ''}"></i></div><div class="step"></div><button type="button" class="wide cancel">✕ Cancel</button>`;
       const body = box.querySelector('.step');
       const $ = q => body.querySelector(q);
       const live = () => {
@@ -131,7 +150,7 @@
         <p>Garment width ${+row.w.toFixed(1)}" · length ${+row.l.toFixed(1)}"</p>
         ${row.fits ? '' : '<p>This is the largest size, and it may fit tighter than you want.</p>'}
         <button type="button" class="go wide">Select size ${row.size}</button><button type="button" class="wide back">Start over</button>
-        <small>Based on this product’s size chart and an estimate of your body. Check the chart: we don’t accept sizing returns.</small></div>`;
+        <small>Based on this product’s size chart and an estimate of your body. Check the chart: we don’t accept sizing returns.</small></div><button type="button" class="wide cancel">✕ Cancel</button>`;
       box.querySelector('.back').onclick = () => render(1);
       box.querySelector('.go').onclick = () => {
         labels().find(x => x.textContent.trim() === row.size)?.click();
@@ -142,6 +161,12 @@
       };
     }
 
+    box.addEventListener('click', e => {
+      if (!e.target.closest('.cancel')) return;
+      box.remove();
+      button.setAttribute('aria-expanded', 'false');
+      button.focus();
+    });
     render(1);
     button.after(box);
     button.setAttribute('aria-expanded', 'true');
@@ -154,7 +179,7 @@
     if (!document.getElementById('rz-sf-css')) {
       const style = document.createElement('style');
       style.id = 'rz-sf-css';
-      style.textContent = css;
+      style.textContent = css + theme;
       document.head.append(style);
     }
     const button = document.createElement('button');
