@@ -162,6 +162,18 @@
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
         preselected.add(location.pathname);
         note(option, row.size);
+        // Show the confirmation for a moment, then close with an animation
+        box.style.pointerEvents = 'none';
+        const done = () => { box.remove(); button.setAttribute('aria-expanded', 'false'); button.focus({ preventScroll: true }); };
+        setTimeout(() => {
+          if (!box.isConnected) return;
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+          box.style.overflow = 'hidden';
+          box.animate([
+            { height: box.offsetHeight + 'px', opacity: 1, transform: 'scale(1)' },
+            { height: '0px', opacity: 0, transform: 'scale(.9)', paddingTop: 0, paddingBottom: 0, marginBottom: 0, borderWidth: 0 }
+          ], { duration: 450, easing: 'ease-in-out', fill: 'forwards' }).onfinish = done;
+        }, 700);
       };
     }
 
